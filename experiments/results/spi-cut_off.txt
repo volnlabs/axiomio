@@ -1,0 +1,10 @@
+points 9268  wrong 0
+  blind resend: duplicated             9005
+  blind resend: right                  263
+  follow receipt: right                9268
+  never resend: lost                   263
+  never resend: right                  9005
+  receipt: done                        8981
+  receipt: never started               4
+  receipt: not executed                11
+  receipt: uncertain                   272
