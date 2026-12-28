@@ -1,0 +1,12 @@
+points 10592  wrong 0
+  blind resend: duplicated             9205
+  blind resend: lost                   138
+  blind resend: right                  1249
+  follow receipt: flagged for a person 1672
+  follow receipt: right                8920
+  never resend: lost                   1315
+  never resend: right                  9277
+  receipt: done                        8903
+  receipt: never started               4
+  receipt: not executed                13
+  receipt: uncertain                   1672
