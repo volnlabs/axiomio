@@ -17,3 +17,6 @@ test/sim_build/
 test/results.xml
 __pycache__/
 *.fst
+tt
+src/user_config.json
+src/config_merged.json

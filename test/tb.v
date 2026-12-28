@@ -9,7 +9,11 @@ module tb ();
   // Dump the signals to a FST file. You can view it with gtkwave or surfer.
   initial begin
     $dumpfile("tb.fst");
+`ifdef GL_TEST
+    $dumpvars(1, tb);  // pins only: a full gate-level dump would be enormous
+`else
     $dumpvars(0, tb);
+`endif
     #1;
   end
 

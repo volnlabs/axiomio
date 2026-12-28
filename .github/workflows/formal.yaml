@@ -1,0 +1,12 @@
+name: formal
+on: [push, workflow_dispatch]
+jobs:
+  prove:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install --break-system-packages yowasp-yosys z3-solver
+      - run: ./formal/run.sh | tee formal.log
+      - run: |
+          test "$(grep -c 'Temporal induction successful' formal.log)" = 2
+          test "$(grep -c 'broken_.*Assert failed' formal.log)" = 8

@@ -1,42 +1,68 @@
-![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg) ![](../../workflows/fpga/badge.svg)
+# AxiomIO
 
-# Tiny Tapeout Verilog Project Template
+**A programmable I/O chip that tells the truth about interrupted commands.**
 
-- [Read the documentation for project](docs/info.md)
+An entry for the [Jane Street protocol emulator ASIC competition](https://blog.janestreet.com/protocol-emulator-asic-competition/), on IHP 130 nm CMOS5L through Tiny Tapeout. By VolnLabs.
 
-## What is Tiny Tapeout?
+A robot's computer sends "move 10 cm" and crashes. A backup takes over. Did the command go out? Send it again and the robot may move twice. Don't, and it may never move.
 
-Tiny Tapeout is an educational project that aims to make it easier and cheaper than ever to get your digital and analog designs manufactured on a real chip.
+A chip that runs replaceable programs makes this harder. The program may be new, untested, or written by an AI, so its own word is not enough. AxiomIO splits every transaction in two:
 
-To learn more and get started, visit https://tinytapeout.com.
+- **Untrusted:** a small program that drives the pins. It can speak any protocol that fits, including ones invented after the chip was made.
+- **Trusted:** fixed logic at the pin registers that counts what really happened and writes a receipt.
 
-## Set up your Verilog project
+Load any protocol you like, even a buggy one, and the receipt is still true.
 
-1. Add your Verilog files to the `src` folder.
-2. Edit the [info.yaml](info.yaml) and update information about your project, paying special attention to the `source_files` and `top_module` properties. If you are upgrading an existing Tiny Tapeout project, check out our [online info.yaml migration tool](https://tinytapeout.github.io/tt-yaml-upgrade-tool/).
-3. Edit [docs/info.md](docs/info.md) and add a description of your project.
-4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
+| Receipt | What the hardware saw | What to do |
+|---|---|---|
+| done | the program reported the end | do not resend |
+| not executed | no pin changed | safe to resend |
+| uncertain | stopped after pins had moved | check the device first |
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+## Results
 
-## Enable GitHub actions to build the results page
+| | |
+|---|---|
+| Interrupted at every clock | 76,792 crash points in 4 protocols, with a backup recovering each time. No wrong receipt, and no job lost or done twice ([experiment](docs/experiment.md)) |
+| Proved for runs of any length | Receipts are honest and are kept, no number starts twice, a replaced host stays out, contexts never share a pin ([verification](docs/verification.md)) |
+| Broken on purpose | 8 of 8 weakened versions are caught |
+| Protocols | UART transmit and receive, SPI, I2C write and read. **Added after the RTL freeze with no hardware change:** WS2812 and 1-Wire |
+| Layout (local trial) | 8x4 tiles, 62% full, routed with 0 router rule violations, 40 MHz met at three corners with 8.5 ns to spare. The official Tiny Tapeout run is still to do ([details](docs/layout.md)) |
+| Gate level | The 8 main pin-level tests also pass on the synthesised netlist |
 
-- [Enabling GitHub Pages](https://tinytapeout.com/faq/#my-github-action-is-failing-on-the-pages-part)
+Everything here is simulation, proof and layout analysis. Nothing has run on an FPGA or in silicon yet.
 
-## Resources
+## What is new, and what is not
 
-- [FAQ](https://tinytapeout.com/faq/)
-- [Digital design lessons](https://tinytapeout.com/digital_design/)
-- [Learn how semiconductors work](https://tinytapeout.com/siliwiz/)
-- [Join the community](https://tinytapeout.com/discord)
-- [Build your design locally](https://www.tinytapeout.com/guides/local-hardening/)
+Refusing repeated commands, counting bytes, watchdogs, safe program swaps and fencing off an old host all exist already, some of them in other entries. We looked for a chip that combines them into a truthful, hardware-observed outcome for a cut-off transaction on programmable pins, and did not find one. That is a limited search, not a claim to be first.
 
-## What next?
+The fencing rule comes from our earlier paper, "When the Shield Is Not the Actuator", which bounds how long a replaced AI controller can keep affecting a motor. This chip covers the other half: what its last command did. Closest related work: shadow drivers (Swift et al., OSDI 2004), EaseIO, and WADJET (arXiv:2611.33406).
 
-- [Submit your design to the next shuttle](https://app.tinytapeout.com/).
-- Edit [this README](README.md) and explain your design, how it works, and how to test it.
-- Share your project on your social network of choice:
-  - LinkedIn [#tinytapeout](https://www.linkedin.com/search/results/content/?keywords=%23tinytapeout) [@TinyTapeout](https://www.linkedin.com/company/100708654/)
-  - Mastodon [#tinytapeout](https://chaos.social/tags/tinytapeout) [@matthewvenn](https://chaos.social/@matthewvenn)
-  - X (formerly Twitter) [#tinytapeout](https://twitter.com/hashtag/tinytapeout) [@tinytapeout](https://twitter.com/tinytapeout)
-  - Bluesky [@tinytapeout.com](https://bsky.app/profile/tinytapeout.com)
+## Try it
+
+```sh
+sudo apt-get install iverilog verilator
+pip install -r test/requirements.txt yowasp-yosys z3-solver
+make -C test                        # pin-level tests, about a minute
+./formal/run.sh                     # proofs and broken versions, about two minutes
+./experiments/run_crash.sh 97       # quick crash sweep
+./experiments/run_crash.sh 1        # every clock
+python3 host/axasm.py firmware/spi_mode0.asm
+```
+
+## Where things are
+
+| Path | Contents |
+|---|---|
+| `src/axm_receipt.v` | the trusted part: admission, pin registers, receipts |
+| `src/axm_engine.v` | the untrusted protocol engine |
+| `src/axm_ctx.v` | one context: two program banks, engine, watchdog, receipts |
+| `src/axm_host.v`, `src/project.v` | SPI port, takeover, top level |
+| `firmware/`, `host/` | programs, assembler and Python host library |
+| `docs/` | [instructions](docs/isa.md), [host interface](docs/host.md), [verification](docs/verification.md), [experiment](docs/experiment.md), [layout](docs/layout.md) |
+
+## Use of AI
+
+Claude (Anthropic) wrote most of the RTL, tools, firmware, proofs and documentation in this repository under VolnLabs' direction. Results come from the scripts here, which can be rerun.
+
+Apache-2.0.

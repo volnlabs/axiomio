@@ -1,0 +1,9 @@
+read_verilog -sv -Isrc src/project.v src/axm_ctx.v src/axm_engine.v src/axm_host.v src/axm_receipt.v
+synth -flatten -top tt_um_volnlabs_axiomio
+dfflibmap -liberty build/pdk/sg13cmos5l_stdcell_slow_1p08V_125C.lib
+abc -D 20000 -liberty build/pdk/sg13cmos5l_stdcell_slow_1p08V_125C.lib
+hilomap -hicell sg13cmos5l_tiehi L_HI -locell sg13cmos5l_tielo L_LO
+setundef -zero
+opt_clean -purge
+stat -liberty build/pdk/sg13cmos5l_stdcell_typ_1p20V_25C.lib
+write_verilog -noattr -noexpr -nohex -nodec build/netlist.v
