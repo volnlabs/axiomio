@@ -21,8 +21,7 @@ To run gatelevel simulation, first harden your project and copy `../runs/wokwi/r
 Then run:
 
 ```sh
-make -B GATES=yes                        # four tests
-make -B GATES=yes COCOTB_TEST_FILTER=    # all of them, most of a day
+make -B GATES=yes
 ```
 
 If you wish to save the waveform in VCD format instead of FST format, edit tb.v to use `$dumpfile("tb.vcd");` and then run:

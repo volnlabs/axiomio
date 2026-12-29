@@ -13,6 +13,8 @@ A chip that runs replaceable programs makes this harder. The program may be new,
 
 Load any protocol you like, even a buggy one, and the receipt is still true.
 
+**New here? Read the [write-up](docs/writeup.md).** It tells the whole story in about ten minutes.
+
 | Receipt | What the hardware saw | What to do |
 |---|---|---|
 | done | the program reported the end | compare the pin count with the expected one, then do not resend |
@@ -65,7 +67,7 @@ python3 host/approve.py spi_mode0 firmware/spi_mode0.asm HALF=40   # approve a p
 | `host/contracts.py` | checks a "done" receipt against the protocol |
 | `host/approve.py`, `host/approved.json` | tries a program in simulation before its "done" is trusted |
 | `host/takeover_log.py` | shared log that reveals a chip reset |
-| `docs/` | [receipt specification](docs/receipt.md), [instructions](docs/isa.md), [host interface](docs/host.md), [verification](docs/verification.md), [experiment](docs/experiment.md), [layout](docs/layout.md) |
+| `docs/` | [write-up](docs/writeup.md), [receipt specification](docs/receipt.md), [instructions](docs/isa.md), [host interface](docs/host.md), [verification](docs/verification.md), [experiment](docs/experiment.md), [layout](docs/layout.md) |
 
 ## Use of AI
 

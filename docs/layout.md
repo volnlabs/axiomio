@@ -27,6 +27,6 @@ The official Tiny Tapeout flow (`ttihp27a`, LibreLane 3.1.0) builds the chip on 
 
 - Magic's design-rule check took 1 hour on GitHub and 1 hour 42 minutes here, without showing progress.
 - **Give it enough memory.** When our machine ran out, Magic was killed and the flow still reported 0 errors from an empty report. A real pass has `DRC Checking DONE` in `magic-drc.log` and a `COUNT` line in `drc.magic.rpt`.
-- The full gate-level test set takes most of a day in one run, and GitHub stops jobs after 6 hours. `make GATES=yes` therefore runs four tests by default. See `test/Makefile`.
+- Run the gate-level tests one after another, as `make GATES=yes` does. A dozen at once slowed each of them about tenfold on our machine.
 
 The scripts in `layout/` are from an earlier trial with plain OpenROAD, and are kept as a record.
