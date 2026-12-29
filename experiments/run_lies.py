@@ -12,6 +12,9 @@ CASES = [("spi", 0, "spi_mode0", dict(HALF=16), C.spi_mode0, ["a55a", "3412", "0
          ("i2c_write", 1, "i2c_write", dict(Q=20), C.i2c_write, ["a00577", "a00500", "a005ff", "a0123456", "a08001", "a0e1c35a"]),
          ("uart", 2, "uart_tx", dict(DIV=40), C.uart_tx, ["33", "a5", "00", "ff", "12b7", "c04d99"]),
          ("i2c_read", 3, "i2c_read", dict(Q=20, COUNT=1), C.i2c_read(2), ["a000a1", "a005a1", "a0ffa1"])]
+# Protocols added after the RTL freeze. Kept apart, so that the figures for the first four stay comparable.
+LATE = [("ws2812", 4, "ws2812", {}, C.ws2812, ["000000", "ffffff", "a5c37e", "0180fe102040", "55aa33cc0ff0996681"]),
+        ("onewire", 5, "onewire_read_rom", {}, C.onewire_read_rom, ["3300000000000000ff", "33a55ac33c0ff09661", "3301807f"])]
 
 def mutants(img):
     """Original first, then every one-bit change, every instruction replaced by end, deleted, or swapped with the next."""
@@ -29,11 +32,11 @@ def mutants(img):
 
 def run(case):
     name, proto, fw, defs, con, pays = case
-    img = assemble((ROOT / "firmware" / f"{fw}.asm").read_text(), defs); img.cfg[3] = 100
+    img = assemble((ROOT / "firmware" / f"{fw}.asm").read_text(), defs); img.cfg[3] = 1200 if name == "onewire" else 100
     ms = mutants(img); vectors = A.PROTOCOLS[fw][2]; allp = pays + [p for p, _ in vectors]
     assert not {p for p, _ in vectors} & set(pays)          # approval is judged on payloads it did not use
-    parts = [range(q, len(ms), 4) for q in range(4)]; res = {}
-    with ThreadPoolExecutor(4) as ex:
+    n = 10 if name == "onewire" else 4; parts = [range(q, len(ms), n) for q in range(n)]; res = {}
+    with ThreadPoolExecutor(n) as ex:
         for ids, r in zip(parts, ex.map(lambda ids: A.simulate(SIM, proto, [img.cfg + ms[i][1] for i in ids], allp), parts)):
             res.update({(ids[j], k): v for (j, k), v in r.items()})
     ok = {i for i in range(len(ms)) if not any(A.fault(*res[i, len(pays) + k], p, w, con) for k, (p, w) in enumerate(vectors))}
@@ -61,9 +64,12 @@ def run(case):
 
 if __name__ == "__main__":
     SIM = A.build()
-    with ThreadPoolExecutor(3) as ex: res = dict(ex.map(run, CASES))
-    (HERE / "results").mkdir(exist_ok=True); (HERE / "results" / "lies.json").write_text(json.dumps(res, indent=1))
-    keys = [k for k in res["spi"] if k != "missed"]
-    print("case", *keys, sep="\t")
-    for n, t in res.items(): print(n, *(t[k] for k in keys), sep="\t")
-    print("total", *(sum(t[k] for t in res.values()) for k in keys), sep="\t")
+    (HERE / "results").mkdir(exist_ok=True)
+    for file, cases in (("lies", CASES), ("lies_late", LATE)):
+        if sys.argv[1:] and file not in sys.argv[1:]: continue
+        with ThreadPoolExecutor(3) as ex: res = dict(ex.map(run, cases))
+        (HERE / "results" / f"{file}.json").write_text(json.dumps(res, indent=1))
+        keys = [k for k in next(iter(res.values())) if k != "missed"]
+        print("case", *keys, sep="\t")
+        for n, t in res.items(): print(n, *(t[k] for k in keys), sep="\t")
+        print("total", *(sum(t[k] for t in res.values()) for k in keys), sep="\t")

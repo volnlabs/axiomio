@@ -69,7 +69,7 @@ async def liars_are_caught(dut):
 @cocotb.test()
 async def approvals_are_current(dut):
     """Every listed fingerprint still belongs to its program. If this fails, run host/approve.py --recheck."""
-    known = json.loads((ROOT / "host" / "approved.json").read_text()); assert len(known) >= 4
+    known = json.loads((ROOT / "host" / "approved.json").read_text()); assert {e["protocol"] for e in known.values()} >= {"spi_mode0", "i2c_write", "i2c_read", "uart_tx", "ws2812", "onewire_read_rom"}
     for tag, e in known.items():
         assert f"{assemble((ROOT / e['program']).read_text(), e['settings']).tag:04x}" == tag, e
 

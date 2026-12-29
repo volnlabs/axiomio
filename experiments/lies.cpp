@@ -14,7 +14,8 @@
 #include <unistd.h>
 using std::vector; typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32;
 static Vtt_um_volnlabs_axiomio *d; static int proto, DIV = 40; static u8 pull = 0xFF;
-struct Dev { int ps = 1, pd = 1, pc = 1, n = 0, sh = 0, ph = 0, ptr = 0, cnt = 0, stops = 0, junk = 0, reads = 0, tx = 0; vector<u8> cur; vector<vector<u8>> frames; } v;
+struct Dev { int ps = 1, pd = 1, pc = 1, n = 0, sh = 0, ph = 0, ptr = 0, cnt = 0, stops = 0, junk = 0, reads = 0, tx = 0, t = 0, rise = 0, fall = 0, hold = 0, on = 0; vector<u8> cur, rom; vector<vector<u8>> frames; } v;
+static const int US = 40;                         // clocks per microsecond at 40 MHz
 static const u8 REG[2] = {0xE7, 0x3C};
 static void device(u8 w) {
   if (proto == 0) {                               // SPI: bytes of each chip-select frame; a ragged frame is junk
@@ -28,6 +29,28 @@ static void device(u8 w) {
     if (!v.ph) { if (v.ps && !a) { v.ph = 1; v.cnt = DIV * 3 / 2; v.n = 0; v.sh = 0; } }
     else if (--v.cnt == 0) { if (v.n < 8) { v.sh |= a << v.n++; v.cnt = DIV; } else { if (a) v.frames[0].push_back(v.sh); else v.junk++; v.ph = 0; } }
     v.ps = a;
+  } else if (proto == 4) {                        // WS2812: 220-380 ns high is 0, 580-1000 ns is 1, then 50 us low to latch
+    int a = w & 1, run = d->uo_out >> 2 & 1; v.t++;
+    if (a && !v.ps) { if (v.n && (v.t - v.fall < 9 || v.t - v.fall > 5 * US)) v.junk++; v.rise = v.t; }
+    if (!a && v.ps) { int h = v.t - v.rise; if (h < 9 || (h > 15 && h < 24) || h > 40) v.junk++;
+      v.sh = v.sh << 1 | (h > 20); if (++v.n % 8 == 0) v.cur.push_back(v.sh); v.fall = v.t; }
+    if (v.on && !run) { if (a || v.n % 8 || v.t - v.fall < 50 * US) v.junk++; v.frames.push_back(v.cur); }
+    v.ps = a; v.on = run;
+  } else if (proto == 5) {                        // 1-Wire device with one ROM. ps: the controller pulls low. ph: 0 idle, 1 command, 2 read
+    int oe = d->uio_oe & 1, m = oe && !(d->uio_out & 1); v.t++;
+    if (oe && !m) v.junk++;                       // drove the line high: it must only pull low or let go
+    if (m && !v.ps) {
+      if (v.ph && v.t - v.fall < 61 * US) v.junk++;                                   // slots at least 60 us, plus recovery
+      if (v.ph && !v.n && !v.reads && v.t - v.rise < 480 * US) v.junk++;              // too soon after the reset
+      v.fall = v.t;
+      if (v.ph == 2) { size_t i = v.reads++; if (i < 8 * v.rom.size() && !(v.rom[i / 8] >> i % 8 & 1)) v.hold = v.t + 15 * US; } }  // shortest hold allowed
+    if (!m && v.ps) { int l = v.t - v.fall; v.rise = v.t;
+      if (l >= 480 * US && l <= 960 * US) { v.stops++; v.ph = v.rom.empty() ? 0 : 1; v.n = v.sh = v.reads = 0; }
+      else if (v.ph == 1) { int one = l >= US && l <= 15 * US; if (!one && (l < 60 * US || l > 120 * US)) v.junk++;
+        v.sh |= one << v.n; if (++v.n == 8) { v.cur.push_back(v.sh); v.ph = v.sh == 0x33 ? 2 : 0; } }
+      else if (v.ph != 2 || l < US || l > 15 * US) v.junk++; }
+    int here = v.ph == 1 && !v.n && v.stops && v.t - v.rise >= 30 * US && v.t - v.rise < 150 * US && !m;       // presence pulse
+    pull = here || v.t < v.hold ? 0xFE : 0xFF; v.ps = m;
   } else {                                        // I2C device at 0x50: written bytes, or reads of REG
     int c = w & 1, a = w >> 1 & 1;
     if (c && v.ps && v.pd && !a) { if (v.ph && v.n > 1) v.junk++; v.ph = 1; v.n = 0; v.sh = 0; pull = 0xFF; if (v.frames.empty()) v.frames.push_back({}); }
@@ -64,7 +87,8 @@ int main(int c, char **a) {                       // proto, program file (one he
     vector<u8> b = hex(line); cmd(LDB, 0, 0); for (size_t i = 0; i < b.size() / 2; i++) if (cmd(LDW, i, b[2 * i] << 8 | b[2 * i + 1])) _exit(7);
     if (cmd(COM, 0, crc(b.data(), b.size()))) _exit(6);
     for (size_t k = 0; k < pay.size(); k++) { fflush(stdout); pid_t z = fork(); if (z) { int s; waitpid(z, &s, 0); if (s) _exit(5); continue; }
-      auto &p = pay[k]; clks(100); v = Dev(); pull = 0xFF; if (proto == 0) v.ps = 0;
+      auto &p = pay[k]; clks(100); v = Dev(); pull = 0xFF; if (proto == 0 || proto >= 4) v.ps = 0;
+      if (proto == 5 && p[0] == 0x33) for (size_t j = 1; j < p.size(); j++) v.rom.push_back(~p[j]);   // the filler bytes choose the ROM; other commands: no device
       for (size_t o = 0; o < p.size(); o += 4) { u32 x = 0; for (int j = 0; j < 4 && o + j < p.size(); j++) x |= p[o + j] << 8 * j; cmd(TXW, o / 4, x); }
       if (cmd(SUB, 0, p.size() << 16 | 1)) _exit(4);
       while (rd(2) >> 31); clks(500);
@@ -72,6 +96,8 @@ int main(int c, char **a) {                       // proto, program file (one he
       bool right = v.frames == want && !v.junk;
       if (proto == 1) right = right && v.stops == 1 && v.reads == 0;
       if (proto == 3) right = right && v.stops == 1 && v.reads == 2 && (dat & 0xFFFF) == (u32)(REG[0] << 8 | REG[1]);
+      if (proto == 5) { uint64_t got = (uint64_t)rd(0x42) << 32 | dat, exp = 0, mask = v.rom.size() < 8 ? (1ull << 8 * v.rom.size()) - 1 : ~0ull; for (u8 b : v.rom) exp = exp << 8 | b;
+        right = !v.junk && v.stops == 1 && v.cur == vector<u8>{0x33} && v.reads == (int)(8 * v.rom.size()) && (got & mask) == (exp & mask); }
       printf("%d %zu %d %d %d %d %d %d %d\n", id, k, st, h >> 23 & 15, h >> 28 & 1, h >> 27 & 1, l & 0xFFFF, h >> 19 & 15, right); fflush(stdout); _exit(0); }
     _exit(0); }
 }

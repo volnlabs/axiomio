@@ -26,7 +26,7 @@ Load any protocol you like, even a buggy one, and the receipt is still true.
 | Interrupted at every clock | 76,792 crash points in 4 protocols, with a backup recovering each time. No wrong receipt, and no job lost or done twice ([experiment](docs/experiment.md)) |
 | Proved for runs of any length | Receipts are honest and are kept, no number starts twice, a replaced host stays out, contexts never share a pin ([verification](docs/verification.md)) |
 | Broken on purpose | 8 of 8 weakened versions are caught |
-| Programs that wrongly say "done" | The pin count alone caught 90% of 1,476 such runs, from 2,366 broken programs. With programs tried in simulation before they are trusted, none got through. No false alarms on the unbroken ones ([experiment](docs/lies.md)) |
+| Programs that wrongly say "done" | The pin count alone caught 90% of 1,476 such runs, from 2,366 broken programs. With programs tried in simulation before they are trusted, none got through, nor any of 1,036 more from the two protocols added later. No false alarms on the unbroken ones ([experiment](docs/lies.md)) |
 | Protocols | UART transmit and receive, SPI, I2C write and read. **Added after the RTL freeze with no hardware change:** WS2812 and 1-Wire |
 | Layout | The official Tiny Tapeout flow passes: LVS, design rules and precheck are clean. 8x4 tiles, 68% full, 40 MHz met at three corners with 9.4 ns to spare ([details](docs/layout.md)) |
 | Gate level | All 22 pin-level tests also pass on the final netlist, without wire delays |

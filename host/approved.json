@@ -18,5 +18,15 @@
   "protocol": "i2c_read",
   "program": "firmware/i2c_read.asm",
   "settings": {}
+ },
+ "1566": {
+  "protocol": "ws2812",
+  "program": "firmware/ws2812.asm",
+  "settings": {}
+ },
+ "e758": {
+  "protocol": "onewire_read_rom",
+  "program": "firmware/onewire_read_rom.asm",
+  "settings": {}
  }
 }

@@ -39,9 +39,21 @@ The fingerprint is **not** used here, because it would flag every changed progra
 - **Zero is not a guarantee.** The same device models judge approval and the experiment. A fault they tolerate, such as a slightly wrong bit rate, passes both.
 - The price is more device checks for broken programs that happened to work. The unbroken programs are all approved.
 
+## The two protocols added later
+
+The same test on the WS2812 and 1-Wire programs (`run_lies.py lies_late`, results in `lies_late.json`). Their device models also check timing, so a program with a bad pulse width counts as wrong here.
+
+| Program | Broken versions | Runs | Reported success, but wrong | Caught by the pin count | **Believed, with approval** | Right runs sent to a device check |
+|---|---|---|---|---|---|---|
+| WS2812 | 243 | 1,215 | 403 | 254 (63%) | **0** | 56 of 486 |
+| 1-Wire READ ROM | 773 | 2,319 | 633 | 419 (66%) | **0** | 96 of 1,035 |
+| **Total** | **1,016** | **3,534** | **1,036** | **673 (65%)** | **0** | **152 of 1,521** |
+
+The pin count is weaker here because both protocols send the same number of pulses whatever the data says. This is where approval matters most. The unbroken programs passed on all 8 program and payload pairs.
+
 ## What the pin count alone let through
 
-144 runs. They are the blind spots listed in [receipt.md](receipt.md): wrong timing, wrong data with the same number of changes, and bad sampling of received data. UART is weakest because its count depends least on how many bits were sent: a byte of zeros makes two changes however long it is. Of the 358 programs that lied at least once, 25 were never caught on any payload tried.
+144 runs of the first four programs. They are the blind spots listed in [receipt.md](receipt.md): wrong timing, wrong data with the same number of changes, and bad sampling of received data. UART is weakest because its count depends least on how many bits were sent: a byte of zeros makes two changes however long it is. Of the 358 programs that lied at least once, 25 were never caught on any payload tried.
 
 `experiments/results/lies.json` lists every miss.
 

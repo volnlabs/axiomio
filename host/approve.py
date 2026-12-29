@@ -20,11 +20,15 @@ from axiom import Receipt, STATES
 # Protocol: (device model, contract, [(payload, result code the program must report)]).
 # The payloads mix lengths and bit patterns so that a shifted, reversed or shortened byte shows.
 # Address 0x42 has no device, so an I2C program must notice the missing acknowledge.
+# WS2812 and 1-Wire have fixed timing, so their models also check every pulse and gap, at 40 MHz.
 PROTOCOLS = {
     "spi_mode0": (0, C.spi_mode0, [("a55a01", 0), ("3480ff", 0), ("c5", 0)]),
     "i2c_write": (1, C.i2c_write, [("a05501", 0), ("a03480c5", 0), ("420011", 1)]),
     "uart_tx": (2, C.uart_tx, [("55", 0), ("0f", 0), ("80c1", 0), ("a3005c", 0)]),
     "i2c_read": (3, C.i2c_read(2), [("a05aa1", 0), ("a0c3a1", 0), ("420543", 1)]),     # the model expects 2 bytes read
+    "ws2812": (4, C.ws2812, [("00ff55", 0), ("12f0a5c38001", 0)]),
+    # The filler bytes, inverted, are the ROM the device answers with. Without command 0x33 there is no device.
+    "onewire_read_rom": (5, C.onewire_read_rom, [("33d7009be17ee9fc63", 0), ("3355aa0ff0", 0), ("0000", 1)]),
 }
 
 def build():

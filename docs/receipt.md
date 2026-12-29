@@ -83,9 +83,10 @@ Two checks apply, and both must pass before "do not resend".
 `host/approve.py` runs a program on the simulated chip with a few short payloads, against device models that decode the wires. For I2C it also tries an address where no device answers. If every run is right, the fingerprint goes into `host/approved.json`. A "done" from any other program, or for a job that does not name its program, means "check the device".
 
 - The fingerprint covers the settings, so each bit rate is approved separately.
-- It works for SPI, I2C write, I2C read of 2 bytes, and UART transmit. The other programs have no device model yet, so by default their "done" means "check the device". A host that has tested one in another way can pass its own list to `outcome()`.
+- It works for SPI, I2C write, I2C read of 2 bytes, UART transmit, WS2812, and 1-Wire READ ROM. UART receive and I2C recovery have no device model yet, so by default their "done" means "check the device". A host that has tested one in another way can pass its own list to `outcome()`.
 - The fingerprint is a CRC-16. It catches mix-ups, not forgery.
-- The device models are simple. Approval is evidence, not proof that a real device agrees.
+- The WS2812 and 1-Wire models check every pulse and gap against commonly published limits, at 40 MHz. The other models are tolerant of timing.
+- The device models are simple. Approval is evidence, not proof that a real device agrees. For example, the WS2812 model accepts a 50 us latch, and some newer LEDs need 280 us of quiet before the next frame.
 
 ### 2. Does the pin count fit?
 
