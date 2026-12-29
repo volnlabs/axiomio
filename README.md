@@ -15,7 +15,7 @@ Load any protocol you like, even a buggy one, and the receipt is still true.
 
 | Receipt | What the hardware saw | What to do |
 |---|---|---|
-| done | the program reported the end | do not resend |
+| done | the program reported the end | compare the pin count with the expected one, then do not resend |
 | not executed | no pin changed | safe to resend |
 | uncertain | stopped after pins had moved | check the device first |
 
@@ -26,6 +26,7 @@ Load any protocol you like, even a buggy one, and the receipt is still true.
 | Interrupted at every clock | 76,792 crash points in 4 protocols, with a backup recovering each time. No wrong receipt, and no job lost or done twice ([experiment](docs/experiment.md)) |
 | Proved for runs of any length | Receipts are honest and are kept, no number starts twice, a replaced host stays out, contexts never share a pin ([verification](docs/verification.md)) |
 | Broken on purpose | 8 of 8 weakened versions are caught |
+| Programs that wrongly say "done" | The host-side check caught 90% of 1,476 such runs, from 2,366 broken programs. No false alarms on the unbroken ones ([experiment](docs/lies.md)) |
 | Protocols | UART transmit and receive, SPI, I2C write and read. **Added after the RTL freeze with no hardware change:** WS2812 and 1-Wire |
 | Layout (local trial) | 8x4 tiles, 62% full, routed with 0 router rule violations, 40 MHz met at three corners with 8.5 ns to spare. The official Tiny Tapeout run is still to do ([details](docs/layout.md)) |
 | Gate level | The 8 main pin-level tests also pass on the synthesised netlist |
@@ -43,10 +44,11 @@ The fencing rule comes from our earlier paper, "When the Shield Is Not the Actua
 ```sh
 sudo apt-get install iverilog verilator
 pip install -r test/requirements.txt yowasp-yosys z3-solver
-make -C test                        # pin-level tests, about a minute
+make -C test                        # pin-level tests, about three minutes
 ./formal/run.sh                     # proofs and broken versions, about two minutes
 ./experiments/run_crash.sh 97       # quick crash sweep
 ./experiments/run_crash.sh 1        # every clock
+python3 experiments/run_lies.py     # programs that wrongly say done, about a minute
 python3 host/axasm.py firmware/spi_mode0.asm
 ```
 
@@ -59,7 +61,8 @@ python3 host/axasm.py firmware/spi_mode0.asm
 | `src/axm_ctx.v` | one context: two program banks, engine, watchdog, receipts |
 | `src/axm_host.v`, `src/project.v` | SPI port, takeover, top level |
 | `firmware/`, `host/` | programs, assembler and Python host library |
-| `docs/` | [instructions](docs/isa.md), [host interface](docs/host.md), [verification](docs/verification.md), [experiment](docs/experiment.md), [layout](docs/layout.md) |
+| `host/contracts.py` | checks a "done" receipt against the protocol |
+| `docs/` | [receipt specification](docs/receipt.md), [instructions](docs/isa.md), [host interface](docs/host.md), [verification](docs/verification.md), [experiment](docs/experiment.md), [layout](docs/layout.md) |
 
 ## Use of AI
 

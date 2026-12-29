@@ -1,0 +1,637 @@
+{
+ "spi": {
+  "programs": 281,
+  "runs": 1686,
+  "not_done": 283,
+  "reported_problem": 24,
+  "right": 964,
+  "false_alarm": 226,
+  "lies": 415,
+  "zero": 12,
+  "caught": 388,
+  "original_ok": 6,
+  "lying_programs": 72,
+  "programs_never_caught": 3,
+  "missed": [
+   {
+    "kind": "bit flip",
+    "at": 1,
+    "was": "01 1b80  set@ p3, 0",
+    "payloads": [
+     "a55a",
+     "3412",
+     "00ff",
+     "c69301",
+     "7e",
+     "9f3b20d4"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 5,
+    "was": "05 2140  out p1, msb",
+    "payloads": [
+     "3412"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 5,
+    "was": "05 2140  out p1, msb",
+    "payloads": [
+     "a55a",
+     "3412",
+     "7e",
+     "9f3b20d4"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 7,
+    "was": "07 3140  in p2, msb",
+    "payloads": [
+     "a55a",
+     "3412",
+     "7e",
+     "9f3b20d4"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 8,
+    "was": "08 1880  set@ p0, 0",
+    "payloads": [
+     "a55a",
+     "3412",
+     "00ff",
+     "c69301",
+     "7e",
+     "9f3b20d4"
+    ]
+   },
+   {
+    "kind": "swapped",
+    "at": 5,
+    "was": "05 2140  out p1, msb",
+    "payloads": [
+     "a55a",
+     "3412",
+     "00ff",
+     "c69301",
+     "7e",
+     "9f3b20d4"
+    ]
+   }
+  ]
+ },
+ "i2c_write": {
+  "programs": 657,
+  "runs": 3942,
+  "not_done": 655,
+  "reported_problem": 518,
+  "right": 2519,
+  "false_alarm": 202,
+  "lies": 250,
+  "zero": 24,
+  "caught": 244,
+  "original_ok": 6,
+  "lying_programs": 43,
+  "programs_never_caught": 1,
+  "missed": [
+   {
+    "kind": "bit flip",
+    "at": 24,
+    "was": "24 1980  set@ p1, 0",
+    "payloads": [
+     "a00577",
+     "a00500",
+     "a005ff",
+     "a0123456",
+     "a08001",
+     "a0e1c35a"
+    ]
+   }
+  ]
+ },
+ "uart": {
+  "programs": 224,
+  "runs": 1344,
+  "not_done": 286,
+  "reported_problem": 24,
+  "right": 760,
+  "false_alarm": 67,
+  "lies": 274,
+  "zero": 40,
+  "caught": 212,
+  "original_ok": 6,
+  "lying_programs": 64,
+  "programs_never_caught": 5,
+  "missed": [
+   {
+    "kind": "bit flip",
+    "at": 1,
+    "was": "01 7800  pull osr",
+    "payloads": [
+     "ff"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 2,
+    "was": "02 6007  ld x, 7",
+    "payloads": [
+     "33",
+     "00",
+     "12b7"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 2,
+    "was": "02 6007  ld x, 7",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 2,
+    "was": "02 6007  ld x, 7",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 2,
+    "was": "02 6007  ld x, 7",
+    "payloads": [
+     "33",
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 2,
+    "was": "02 6007  ld x, 7",
+    "payloads": [
+     "33",
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 2,
+    "was": "02 6007  ld x, 7",
+    "payloads": [
+     "33",
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 2,
+    "was": "02 6007  ld x, 7",
+    "payloads": [
+     "33",
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 2,
+    "was": "02 6007  ld x, 7",
+    "payloads": [
+     "33",
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 2,
+    "was": "02 6007  ld x, 7",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 2,
+    "was": "02 6007  ld x, 7",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 3,
+    "was": "03 18c0  set@ p0, 1",
+    "payloads": [
+     "33",
+     "a5",
+     "00",
+     "ff"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 3,
+    "was": "03 18c0  set@ p0, 1",
+    "payloads": [
+     "12b7",
+     "c04d99"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 4,
+    "was": "04 a000  mark",
+    "payloads": [
+     "33",
+     "a5",
+     "00",
+     "c04d99"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 5,
+    "was": "05 1880  set@ p0, 0",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 5,
+    "was": "05 1880  set@ p0, 0",
+    "payloads": [
+     "33",
+     "a5",
+     "ff"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 5,
+    "was": "05 1880  set@ p0, 0",
+    "payloads": [
+     "12b7",
+     "c04d99"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 5,
+    "was": "05 1880  set@ p0, 0",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 5,
+    "was": "05 1880  set@ p0, 0",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 6,
+    "was": "06 2800  out@ p0",
+    "payloads": [
+     "ff"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 6,
+    "was": "06 2800  out@ p0",
+    "payloads": [
+     "12b7",
+     "c04d99"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 6,
+    "was": "06 2800  out@ p0",
+    "payloads": [
+     "33",
+     "a5",
+     "00",
+     "12b7",
+     "c04d99"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 6,
+    "was": "06 2800  out@ p0",
+    "payloads": [
+     "ff"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 6,
+    "was": "06 2800  out@ p0",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 6,
+    "was": "06 2800  out@ p0",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 7,
+    "was": "07 5106  jmp x--, bits",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 7,
+    "was": "07 5106  jmp x--, bits",
+    "payloads": [
+     "a5",
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 7,
+    "was": "07 5106  jmp x--, bits",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 7,
+    "was": "07 5106  jmp x--, bits",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 9,
+    "was": "09 18c0  set@ p0, 1",
+    "payloads": [
+     "33",
+     "00"
+    ]
+   },
+   {
+    "kind": "deleted",
+    "at": 2,
+    "was": "02 6007  ld x, 7",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "deleted",
+    "at": 5,
+    "was": "05 1880  set@ p0, 0",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "deleted",
+    "at": 6,
+    "was": "06 2800  out@ p0",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "deleted",
+    "at": 7,
+    "was": "07 5106  jmp x--, bits",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "swapped",
+    "at": 5,
+    "was": "05 1880  set@ p0, 0",
+    "payloads": [
+     "ff"
+    ]
+   },
+   {
+    "kind": "swapped",
+    "at": 6,
+    "was": "06 2800  out@ p0",
+    "payloads": [
+     "00"
+    ]
+   },
+   {
+    "kind": "swapped",
+    "at": 9,
+    "was": "09 18c0  set@ p0, 1",
+    "payloads": [
+     "33",
+     "00"
+    ]
+   }
+  ]
+ },
+ "i2c_read": {
+  "programs": 1204,
+  "runs": 3612,
+  "not_done": 669,
+  "reported_problem": 345,
+  "right": 2061,
+  "false_alarm": 111,
+  "lies": 537,
+  "zero": 15,
+  "caught": 488,
+  "original_ok": 3,
+  "lying_programs": 179,
+  "programs_never_caught": 16,
+  "missed": [
+   {
+    "kind": "bit flip",
+    "at": 15,
+    "was": "15 1900  set@ p1, z",
+    "payloads": [
+     "a005a1"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 35,
+    "was": "35 38c0  in@ p1, msb",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 35,
+    "was": "35 38c0  in@ p1, msb",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 35,
+    "was": "35 38c0  in@ p1, msb",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 35,
+    "was": "35 38c0  in@ p1, msb",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 35,
+    "was": "35 38c0  in@ p1, msb",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 36,
+    "was": "36 1880  set@ p0, 0",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 44,
+    "was": "44 1880  set@ p0, 0",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 45,
+    "was": "45 1980  set@ p1, 0",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 54,
+    "was": "54 1980  set@ p1, 0",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "bit flip",
+    "at": 59,
+    "was": "59 1880  set@ p0, 0",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "deleted",
+    "at": 21,
+    "was": "21 533e  jmp b, nack",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "swapped",
+    "at": 35,
+    "was": "35 38c0  in@ p1, msb",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "swapped",
+    "at": 39,
+    "was": "39 5236  jmp y--, ack",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "swapped",
+    "at": 44,
+    "was": "44 1880  set@ p0, 0",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "swapped",
+    "at": 54,
+    "was": "54 1980  set@ p1, 0",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   },
+   {
+    "kind": "swapped",
+    "at": 59,
+    "was": "59 1880  set@ p0, 0",
+    "payloads": [
+     "a000a1",
+     "a005a1",
+     "a0ffa1"
+    ]
+   }
+  ]
+ }
+}

@@ -22,11 +22,12 @@ class Receipt:
     def cause(self): return CAUSES[self.code] if self.state in ("not executed", "uncertain") else None
     @property
     def advice(self):
+        """From the state alone. For a "done" receipt prefer contracts.check, which also weighs the evidence."""
         return {"done": "do not resend", "not executed": "safe to resend", "uncertain": "check the device first"}.get(self.state, "wait")
 
 class Axiom:
     """One host. Create a second object on the same link to model a backup."""
-    def __init__(self, xfer, owner=1): self.xfer, self.owner, self.epoch = xfer, owner, 0
+    def __init__(self, xfer, owner=1): self.xfer, self.owner, self.epoch, self.sent = xfer, owner, 0, set()
 
     def frame(self, op, addr=0, data=0, epoch=None):
         e = self.epoch if epoch is None else epoch
@@ -59,7 +60,7 @@ class Axiom:
             s, _, e = await self.cmd(TAKE, 0, self.owner, epoch=v & 0xFFFF)
             v2 = await self.read(1)
             if v2 >> 16 == self.owner and v2 & 0xFFFF == (v + 1) & 0xFFFF:
-                self.epoch = v2 & 0xFFFF; return self.epoch
+                self.epoch = v2 & 0xFFFF; self.sent.clear(); return self.epoch
             if s == "NOEPOCH": break
         raise AxiomError("takeover failed")
 
@@ -86,6 +87,7 @@ class Axiom:
         if seq is None: seq = (await self.status(ctx))["last"] + 1
         pad = payload + bytes(-len(payload) % 4)
         for o in range(0, len(pad), 4): await self.must(TXW, c | o // 4, int.from_bytes(pad[o:o + 4], "little"))
+        self.sent.add((ctx, seq))
         s, _, _ = await self.cmd(SUB, c, len(payload) << 16 | seq)
         return s, seq
 
@@ -101,6 +103,23 @@ class Axiom:
         return [await self.receipt(ctx, i) for i, s in enumerate(st) if s != "empty"]
     async def ack(self, ctx, r): return (await self.cmd(ACK, ctx << 7 | r.slot, r.seq))[0]
     async def revoke(self, ctx, seq): return (await self.cmd(REV, ctx << 7, seq))[0]
+
+    async def outcome(self, ctx, job):
+        """What became of `job`? Call it after takeover(). Returns a contracts.Verdict."""
+        from contracts import Verdict, check, SEND, DONT, LOOK
+        if await self.read(1) != (self.owner << 16 | self.epoch):
+            return Verdict("n/a", LOOK, ["this host is not in charge, or the chip was reset"])
+        # A reset restarts the counters, so an old job would look "never accepted". The epoch gives it away:
+        # it must have grown since the job was sent, unless we sent it ourselves and nobody took over since.
+        ours = (ctx, job.seq) in self.sent and self.epoch == job.epoch
+        if job.epoch is None or not (self.epoch > job.epoch or ours):
+            return Verdict("n/a", LOOK, ["the chip may have been reset since this job was sent"])
+        st = await self.status(ctx)
+        if st["last"] < job.seq: return Verdict("n/a", SEND, ["never accepted"])
+        for r in await self.receipts(ctx):
+            if r.seq == job.seq: return check(r, job)
+        # Accepted, but its receipt has been acknowledged: some host has already dealt with it.
+        return Verdict("n/a", DONT, ["already acknowledged"])
 
     async def wait(self, ctx, seq, tries=2000):
         for _ in range(tries):

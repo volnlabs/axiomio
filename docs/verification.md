@@ -21,8 +21,9 @@ The chip-level proof replaces the SPI port with arbitrary commands and shrinks p
 
 ## Tested
 
-- 11 pin-level tests (`test/`) on the RTL. The 8 main ones also pass on the synthesised gates, without wire delays.
+- 17 pin-level tests (`test/`) on the RTL. The 8 main ones also pass on the synthesised gates, without wire delays.
 - The crash experiment: 76,792 crash points (`docs/experiment.md`).
+- The broken-program experiment: 2,366 programs. The host-side check caught 90% of false "done" reports (`docs/lies.md`).
 
 ## Flaws these checks found in our own design
 
@@ -33,12 +34,13 @@ The chip-level proof replaces the SPI port with arbitrary commands and shrinks p
 | A context drove a pin for one clock after giving it up in a swap | induction on Q2 |
 | I2C firmware could start on a bus the device was still holding, and write twice | crash experiment |
 | Recovery checked the device before freeing the bus | crash experiment |
+| After a chip reset, a backup would read an old job as "never accepted" and send it again | writing the receipt spec |
 | Chip proof was vacuous | broken versions that should have failed, but passed |
 
 ## Not proved or not done
 
 - The engine's instruction behaviour and the firmware are tested, not proved.
-- "Done" is the firmware's word. A done receipt with zero pin changes is suspicious.
+- "Done" is the firmware's word. The host-side check in `host/contracts.py` weighs it against the pin count, but cannot see every error.
 - The chip sees its own pins, not what a device did.
 - Reset or power loss erases the receipts.
 - Nothing has run on an FPGA or in silicon.
