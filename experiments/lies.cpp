@@ -13,7 +13,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 using std::vector; typedef uint8_t u8; typedef uint16_t u16; typedef uint32_t u32;
-static Vtt_um_volnlabs_axiomio *d; static int proto; static u8 pull = 0xFF;
+static Vtt_um_volnlabs_axiomio *d; static int proto, DIV = 40; static u8 pull = 0xFF;
 struct Dev { int ps = 1, pd = 1, pc = 1, n = 0, sh = 0, ph = 0, ptr = 0, cnt = 0, stops = 0, junk = 0, reads = 0, tx = 0; vector<u8> cur; vector<vector<u8>> frames; } v;
 static const u8 REG[2] = {0xE7, 0x3C};
 static void device(u8 w) {
@@ -23,10 +23,10 @@ static void device(u8 w) {
     if (!c && s && !v.ps) { v.sh = v.sh << 1 | m; if (++v.n % 8 == 0) v.cur.push_back(v.sh); }
     if (c && !v.pc) { if (v.n % 8) v.junk++; v.frames.push_back(v.cur); }
     v.ps = s; v.pc = c;
-  } else if (proto == 2) {                        // UART, 40 clocks per bit, all bytes in one list
+  } else if (proto == 2) {                        // UART, DIV clocks per bit, all bytes in one list
     int a = w & 1; if (v.frames.empty()) v.frames.push_back({});
-    if (!v.ph) { if (v.ps && !a) { v.ph = 1; v.cnt = 60; v.n = 0; v.sh = 0; } }
-    else if (--v.cnt == 0) { if (v.n < 8) { v.sh |= a << v.n++; v.cnt = 40; } else { if (a) v.frames[0].push_back(v.sh); else v.junk++; v.ph = 0; } }
+    if (!v.ph) { if (v.ps && !a) { v.ph = 1; v.cnt = DIV * 3 / 2; v.n = 0; v.sh = 0; } }
+    else if (--v.cnt == 0) { if (v.n < 8) { v.sh |= a << v.n++; v.cnt = DIV; } else { if (a) v.frames[0].push_back(v.sh); else v.junk++; v.ph = 0; } }
     v.ps = a;
   } else {                                        // I2C device at 0x50: written bytes, or reads of REG
     int c = w & 1, a = w >> 1 & 1;
@@ -57,7 +57,7 @@ static int cmd(int op, int a, u32 x, u32 *rd = 0) {
 static u32 rd(int a) { u32 x; cmd(READ, a, 0, &x); return x; }
 static vector<u8> hex(const std::string &s) { vector<u8> o; for (size_t i = 0; i + 1 < s.size(); i += 2) o.push_back(strtoul(s.substr(i, 2).c_str(), 0, 16)); return o; }
 int main(int c, char **a) {                       // proto, program file (one hex image per line), payloads...
-  proto = atoi(a[1]); vector<vector<u8>> pay; for (int i = 3; i < c; i++) pay.push_back(hex(a[i]));
+  proto = atoi(a[1]); if (getenv("UART_DIV")) DIV = atoi(getenv("UART_DIV")); vector<vector<u8>> pay; for (int i = 3; i < c; i++) pay.push_back(hex(a[i]));
   d = new Vtt_um_volnlabs_axiomio; d->ena = 1; d->ui_in = 4; d->uio_in = 0xFF; d->rst_n = 0; clks(8); d->rst_n = 1; clks(8); cmd(TAKE, 0, 0xA); ep = 1;
   std::ifstream in(a[2]); std::string line; int id = 0; setvbuf(stdout, 0, _IOLBF, 0);
   for (; std::getline(in, line); id++) { pid_t q = fork(); if (q) { int s; waitpid(q, &s, 0); if (s) { printf("%d FAILED\n", id); return 1; } continue; }

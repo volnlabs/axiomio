@@ -1,6 +1,6 @@
 # Broken programs that say "done"
 
-Question: when a program is wrong but reports success, how often does the host-side check notice?
+Question: when a program is wrong but reports success, how often does the host notice? The answer is 90% from the pin count alone, and every time when programs must be approved first.
 
 `python3 experiments/run_lies.py` breaks four programs in every way listed below, one change at a time. It runs each on the simulated chip with several payloads and scores the check. A device model, sharing no code with the chip or the check, decodes the wires and decides whether the job was really done.
 
@@ -23,7 +23,23 @@ The fingerprint is **not** used here, because it would flag every changed progra
 - **Broken programs that still did the job:** 606 of 6,304 such runs (10%) were flagged, for example for a late edge. The cost is an unnecessary device check.
 - **The other runs** were stopped by the chip (1,893) or reported a problem themselves (911). Neither gets a "do not resend".
 
-## What slipped through
+## With approval
+
+`host/approve.py` tries a program on 3 or 4 short payloads before trusting it. The experiment applies it to every broken program, and counts what happens on the payloads above, which approval never uses.
+
+| Program | Broken versions approved | Wrong runs believed, pin count alone | **Wrong runs believed, with approval** | Right runs sent to a device check |
+|---|---|---|---|---|
+| SPI | 119 of 281 | 27 | **0** | 250 of 964 |
+| I2C write | 322 of 657 | 6 | **0** | 587 of 2,519 |
+| UART transmit | 95 of 224 | 62 | **0** | 190 of 760 |
+| I2C read | 596 of 1,204 | 49 | **0** | 273 of 2,061 |
+| **Total** | **1,132 of 2,366** | **144** | **0 of 1,476** | **1,300 of 6,304** |
+
+- The approved versions are those whose change did no harm in these runs, such as a different delay or an unused bit.
+- **Zero is not a guarantee.** The same device models judge approval and the experiment. A fault they tolerate, such as a slightly wrong bit rate, passes both.
+- The price is more device checks for broken programs that happened to work. The unbroken programs are all approved.
+
+## What the pin count alone let through
 
 144 runs. They are the blind spots listed in [receipt.md](receipt.md): wrong timing, wrong data with the same number of changes, and bad sampling of received data. UART is weakest because its count depends least on how many bits were sent: a byte of zeros makes two changes however long it is. Of the 358 programs that lied at least once, 25 were never caught on any payload tried.
 

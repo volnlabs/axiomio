@@ -1,4 +1,5 @@
 """AxiomIO host library. `xfer` sends 10 bytes over SPI mode 0 and returns the 10 bytes read."""
+import secrets
 from dataclasses import dataclass
 
 NOP, READ, TAKE, LDB, LDW, COM, TXW, SUB, ACK, REV = range(10)
@@ -26,8 +27,13 @@ class Receipt:
         return {"done": "do not resend", "not executed": "safe to resend", "uncertain": "check the device first"}.get(self.state, "wait")
 
 class Axiom:
-    """One host. Create a second object on the same link to model a backup."""
-    def __init__(self, xfer, owner=1): self.xfer, self.owner, self.epoch, self.sent = xfer, owner, 0, set()
+    """One host. Create a second object on the same link to model a backup.
+
+    log: the TakeoverLog shared by all hosts. Without it, only the host that sent a job can judge it.
+    owner: leave it out. Each takeover then uses a new random owner, which the reset check relies on."""
+    def __init__(self, xfer, owner=None, log=None):
+        self.xfer, self.fixed, self.log = xfer, owner, log
+        self.owner, self.epoch, self.sent = owner or 0, 0, set()
 
     def frame(self, op, addr=0, data=0, epoch=None):
         e = self.epoch if epoch is None else epoch
@@ -55,8 +61,11 @@ class Axiom:
 
     async def takeover(self):
         """Become the only host. Do this BEFORE reading receipts, or a late command can make them stale."""
+        self.owner = self.fixed or 1 + secrets.randbelow(0xFFFF)
         for _ in range(8):
             v = await self.read(1)
+            if self.log is not None and v & 0xFFFF != 0xFFFF:                   # before the takeover, never after
+                self.log.append((v >> 16, v & 0xFFFF), (self.owner, (v & 0xFFFF) + 1))
             s, _, e = await self.cmd(TAKE, 0, self.owner, epoch=v & 0xFFFF)
             v2 = await self.read(1)
             if v2 >> 16 == self.owner and v2 & 0xFFFF == (v + 1) & 0xFFFF:
@@ -104,20 +113,35 @@ class Axiom:
     async def ack(self, ctx, r): return (await self.cmd(ACK, ctx << 7 | r.slot, r.seq))[0]
     async def revoke(self, ctx, seq): return (await self.cmd(REV, ctx << 7, seq))[0]
 
-    async def outcome(self, ctx, job):
-        """What became of `job`? Call it after takeover(). Returns a contracts.Verdict."""
+    def job(self, seq, payload, contract=None, tag=None):
+        """The record to save where a backup can read it, BEFORE submit()."""
+        from contracts import Job
+        return Job(seq, payload, contract, tag, self.epoch, self.owner)
+
+    def _same_chip_life(self, ctx, job):
+        """True only if the chip cannot have been reset since `job` was sent."""
+        start, now = (job.owner, job.epoch), (self.owner, self.epoch)
+        if not job.owner or not job.epoch: return False
+        if self.log is not None: return self.log.unbroken(start, now)
+        return start == now and (ctx, job.seq) in self.sent
+
+    async def outcome(self, ctx, job, approved=None):
+        """What became of `job`? Call it after takeover(). Returns a contracts.Verdict.
+        approved: fingerprints to trust, by default those in host/approved.json."""
         from contracts import Verdict, check, SEND, DONT, LOOK
         if await self.read(1) != (self.owner << 16 | self.epoch):
             return Verdict("n/a", LOOK, ["this host is not in charge, or the chip was reset"])
-        # A reset restarts the counters, so an old job would look "never accepted". The epoch gives it away:
-        # it must have grown since the job was sent, unless we sent it ourselves and nobody took over since.
-        ours = (ctx, job.seq) in self.sent and self.epoch == job.epoch
-        if job.epoch is None or not (self.epoch > job.epoch or ours):
+        # A reset restarts the counters, so an old job would look "never accepted".
+        if not self._same_chip_life(ctx, job):
             return Verdict("n/a", LOOK, ["the chip may have been reset since this job was sent"])
         st = await self.status(ctx)
+        rs = await self.receipts(ctx)
+        # The answers above are only worth something if the chip was not reset while we were asking.
+        if await self.read(1) != (self.owner << 16 | self.epoch) or not self._same_chip_life(ctx, job):
+            return Verdict("n/a", LOOK, ["the chip was reset or taken over during the check"])
         if st["last"] < job.seq: return Verdict("n/a", SEND, ["never accepted"])
-        for r in await self.receipts(ctx):
-            if r.seq == job.seq: return check(r, job)
+        for r in rs:
+            if r.seq == job.seq: return check(r, job, approved)
         # Accepted, but its receipt has been acknowledged: some host has already dealt with it.
         return Verdict("n/a", DONT, ["already acknowledged"])
 

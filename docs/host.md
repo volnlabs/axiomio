@@ -42,9 +42,9 @@ Status: 0 OK, 1 damaged frame, 2 fenced (old epoch), 3 busy, 4 stale number, 5 j
 
 ## Recovery, in this order
 
-[receipt.md](receipt.md) defines what each answer means. `Axiom.outcome()` does steps 2 and the "done" check for you.
+[receipt.md](receipt.md) defines what each answer means. `Axiom.outcome()` does step 2 and the checks on "done" for you.
 
-1. **Take over.** Until you do, a late command from the old host can change what you read. If the new epoch is not higher than the one saved with the job, the chip was reset: treat the job as uncertain.
+1. **Take over.** Until you do, a late command from the old host can change what you read. Log the takeover first. If the log does not connect the job to the current owner and epoch, the chip may have been reset: treat the job as uncertain.
 2. **Read the receipt** for the job's number.
 3. **Free the bus** if the receipt is uncertain and the protocol needs it (`firmware/i2c_recover.asm`).
 4. **Check the device**, only after step 3. Freeing an I2C bus can complete a half-finished write. The crash experiment caught us doing these two in the wrong order.

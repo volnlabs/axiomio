@@ -10,6 +10,9 @@
   "zero": 12,
   "caught": 388,
   "original_ok": 6,
+  "programs_approved": 119,
+  "lies_if_approved": 0,
+  "right_not_approved": 250,
   "lying_programs": 72,
   "programs_never_caught": 3,
   "missed": [
@@ -95,6 +98,9 @@
   "zero": 24,
   "caught": 244,
   "original_ok": 6,
+  "programs_approved": 322,
+  "lies_if_approved": 0,
+  "right_not_approved": 587,
   "lying_programs": 43,
   "programs_never_caught": 1,
   "missed": [
@@ -124,6 +130,9 @@
   "zero": 40,
   "caught": 212,
   "original_ok": 6,
+  "programs_approved": 95,
+  "lies_if_approved": 0,
+  "right_not_approved": 190,
   "lying_programs": 64,
   "programs_never_caught": 5,
   "missed": [
@@ -461,6 +470,9 @@
   "zero": 15,
   "caught": 488,
   "original_ok": 3,
+  "programs_approved": 596,
+  "lies_if_approved": 0,
+  "right_not_approved": 273,
   "lying_programs": 179,
   "programs_never_caught": 16,
   "missed": [

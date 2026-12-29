@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Break each program in every single-word way tried here, run it on the simulated chip, and score the host-side check."""
-import json, pathlib, subprocess, sys
+"""Break each program in every single-word way tried here, run it on the simulated chip, and score the host-side check
+and the approval step."""
+import json, pathlib, sys
 from concurrent.futures import ThreadPoolExecutor
 HERE = pathlib.Path(__file__).resolve().parent; ROOT = HERE.parent; B = HERE / "build"; B.mkdir(exist_ok=True)
 sys.path.insert(0, str(ROOT / "host"))
+import approve as A
 import contracts as C
 from axasm import assemble
-from axiom import Receipt, STATES
-TOP = "Vtt_um_volnlabs_axiomio"
 CASES = [("spi", 0, "spi_mode0", dict(HALF=16), C.spi_mode0, ["a55a", "3412", "00ff", "c69301", "7e", "9f3b20d4"]),
          ("i2c_write", 1, "i2c_write", dict(Q=20), C.i2c_write, ["a00577", "a00500", "a005ff", "a0123456", "a08001", "a0e1c35a"]),
          ("uart", 2, "uart_tx", dict(DIV=40), C.uart_tx, ["33", "a5", "00", "ff", "12b7", "c04d99"]),
@@ -30,38 +30,40 @@ def mutants(img):
 def run(case):
     name, proto, fw, defs, con, pays = case
     img = assemble((ROOT / "firmware" / f"{fw}.asm").read_text(), defs); img.cfg[3] = 100
-    ms = mutants(img); f = B / f"lies_{name}.txt"
-    f.write_text("\n".join("".join(f"{w:04x}" for w in img.cfg + c) for _, c in ms) + "\n")
-    out = subprocess.run([str(B / "lies" / TOP), str(proto), str(f), *pays], capture_output=True, text=True)
-    assert out.returncode == 0, (name, out.stdout[-200:], out.stderr)
-    rows = [list(map(int, l.split())) for l in out.stdout.splitlines()]
-    assert len(rows) == len(ms) * len(pays), (name, len(rows), len(ms))
-    t = dict(programs=len(ms) - 1, runs=0, not_done=0, reported_problem=0, right=0, false_alarm=0, lies=0, zero=0, caught=0, original_ok=0)
-    missed, liars, slipped = [], set(), {}
-    for i, k, st, code, mk, late, ch, nrx, right in rows:
-        p = bytes.fromhex(pays[k])
-        v = C.check(Receipt(0, STATES[st], bool(mk), bool(late), code, 1, 0, ch, b"", nrx), C.Job(1, p, con))
-        if i == 0: t["original_ok"] += right and v.action == C.DONT; continue
-        t["runs"] += 1
-        if STATES[st] != "done": t["not_done"] += 1
-        elif code: t["reported_problem"] += 1; assert v.action == C.LOOK
-        elif right: t["right"] += 1; t["false_alarm"] += v.action != C.DONT
-        else:
-            t["lies"] += 1; t["zero"] += ch == 0; liars.add(i)
-            if v.action != C.DONT: t["caught"] += 1
-            else: slipped.setdefault(i, []).append(pays[k])
+    ms = mutants(img); vectors = A.PROTOCOLS[fw][2]; allp = pays + [p for p, _ in vectors]
+    assert not {p for p, _ in vectors} & set(pays)          # approval is judged on payloads it did not use
+    parts = [range(q, len(ms), 4) for q in range(4)]; res = {}
+    with ThreadPoolExecutor(4) as ex:
+        for ids, r in zip(parts, ex.map(lambda ids: A.simulate(SIM, proto, [img.cfg + ms[i][1] for i in ids], allp), parts)):
+            res.update({(ids[j], k): v for (j, k), v in r.items()})
+    ok = {i for i in range(len(ms)) if not any(A.fault(*res[i, len(pays) + k], p, w, con) for k, (p, w) in enumerate(vectors))}
+    assert 0 in ok, name
+    t = dict(programs=len(ms) - 1, runs=0, not_done=0, reported_problem=0, right=0, false_alarm=0, lies=0, zero=0, caught=0, original_ok=0,
+             programs_approved=len(ok) - 1, lies_if_approved=0, right_not_approved=0)
+    liars, slipped, wrong = set(), {}, {}
+    for i in range(len(ms)):
+        for k, pay in enumerate(pays):
+            r, right = res[i, k]; v = C.evidence(r, C.Job(1, bytes.fromhex(pay), con))
+            if i == 0: t["original_ok"] += right and v.action == C.DONT; continue
+            t["runs"] += 1
+            if r.state != "done": t["not_done"] += 1
+            elif r.code: t["reported_problem"] += 1; assert v.action == C.LOOK
+            elif right: t["right"] += 1; t["false_alarm"] += v.action != C.DONT; t["right_not_approved"] += v.action != C.DONT or i not in ok
+            else:
+                t["lies"] += 1; t["zero"] += r.changes == 0; liars.add(i); wrong[i] = wrong.get(i, 0) + 1
+                if v.action != C.DONT: t["caught"] += 1
+                else: slipped.setdefault(i, []).append(pay); t["lies_if_approved"] += i in ok
     assert t["original_ok"] == len(pays), (name, t)
-    t["lying_programs"] = len(liars); t["programs_never_caught"] = len([i for i in slipped if len(slipped[i]) == sum(1 for r in rows if r[0] == i and r[2] == 2 and not r[3] and not r[8])])
-    t["missed"] = [dict(kind=ms[i][0], at=next((j for j, (x, y) in enumerate(zip(ms[i][1], img.code)) if x != y), None), was=img.listing[next((j for j, (x, y) in enumerate(zip(ms[i][1], img.code)) if x != y), 0)], payloads=s) for i, s in slipped.items()]
+    t["lying_programs"] = len(liars); t["programs_never_caught"] = sum(len(p) == wrong[i] for i, p in slipped.items())
+    def first(i): return next((j for j, (x, y) in enumerate(zip(ms[i][1], img.code)) if x != y), None)
+    t["missed"] = [dict(kind=ms[i][0], at=first(i), was=img.listing[first(i) or 0], payloads=p) for i, p in slipped.items()]
     return name, t
 
 if __name__ == "__main__":
-    src = ROOT / "src"
-    subprocess.run(["verilator", "--cc", "--exe", "--build", "-O3", "-Wno-fatal", "-Wno-lint", "-CFLAGS", "-O2", "--Mdir", str(B / "lies"), f"-I{src}", str(src / "project.v"),
-                    *map(str, sorted(src.glob("axm_*.v"))), str(HERE / "lies.cpp"), "--top-module", "tt_um_volnlabs_axiomio"], check=True, stdout=subprocess.DEVNULL)
-    with ThreadPoolExecutor(2) as ex: res = dict(ex.map(run, CASES))
+    SIM = A.build()
+    with ThreadPoolExecutor(3) as ex: res = dict(ex.map(run, CASES))
     (HERE / "results").mkdir(exist_ok=True); (HERE / "results" / "lies.json").write_text(json.dumps(res, indent=1))
-    keys = ["programs", "runs", "not_done", "reported_problem", "right", "false_alarm", "lies", "zero", "caught", "lying_programs", "programs_never_caught"]
+    keys = [k for k in res["spi"] if k != "missed"]
     print("case", *keys, sep="\t")
     for n, t in res.items(): print(n, *(t[k] for k in keys), sep="\t")
     print("total", *(sum(t[k] for t in res.values()) for k in keys), sep="\t")

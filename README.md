@@ -26,7 +26,7 @@ Load any protocol you like, even a buggy one, and the receipt is still true.
 | Interrupted at every clock | 76,792 crash points in 4 protocols, with a backup recovering each time. No wrong receipt, and no job lost or done twice ([experiment](docs/experiment.md)) |
 | Proved for runs of any length | Receipts are honest and are kept, no number starts twice, a replaced host stays out, contexts never share a pin ([verification](docs/verification.md)) |
 | Broken on purpose | 8 of 8 weakened versions are caught |
-| Programs that wrongly say "done" | The host-side check caught 90% of 1,476 such runs, from 2,366 broken programs. No false alarms on the unbroken ones ([experiment](docs/lies.md)) |
+| Programs that wrongly say "done" | The pin count alone caught 90% of 1,476 such runs, from 2,366 broken programs. With programs tried in simulation before they are trusted, none got through. No false alarms on the unbroken ones ([experiment](docs/lies.md)) |
 | Protocols | UART transmit and receive, SPI, I2C write and read. **Added after the RTL freeze with no hardware change:** WS2812 and 1-Wire |
 | Layout (local trial) | 8x4 tiles, 62% full, routed with 0 router rule violations, 40 MHz met at three corners with 8.5 ns to spare. The official Tiny Tapeout run is still to do ([details](docs/layout.md)) |
 | Gate level | The 8 main pin-level tests also pass on the synthesised netlist |
@@ -50,6 +50,7 @@ make -C test                        # pin-level tests, about three minutes
 ./experiments/run_crash.sh 1        # every clock
 python3 experiments/run_lies.py     # programs that wrongly say done, about a minute
 python3 host/axasm.py firmware/spi_mode0.asm
+python3 host/approve.py spi_mode0 firmware/spi_mode0.asm HALF=40   # approve a program and its settings
 ```
 
 ## Where things are
@@ -62,6 +63,8 @@ python3 host/axasm.py firmware/spi_mode0.asm
 | `src/axm_host.v`, `src/project.v` | SPI port, takeover, top level |
 | `firmware/`, `host/` | programs, assembler and Python host library |
 | `host/contracts.py` | checks a "done" receipt against the protocol |
+| `host/approve.py`, `host/approved.json` | tries a program in simulation before its "done" is trusted |
+| `host/takeover_log.py` | shared log that reveals a chip reset |
 | `docs/` | [receipt specification](docs/receipt.md), [instructions](docs/isa.md), [host interface](docs/host.md), [verification](docs/verification.md), [experiment](docs/experiment.md), [layout](docs/layout.md) |
 
 ## Use of AI

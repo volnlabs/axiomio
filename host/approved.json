@@ -1,0 +1,22 @@
+{
+ "0303": {
+  "protocol": "uart_tx",
+  "program": "firmware/uart_tx.asm",
+  "settings": {}
+ },
+ "6f2d": {
+  "protocol": "spi_mode0",
+  "program": "firmware/spi_mode0.asm",
+  "settings": {}
+ },
+ "d9c1": {
+  "protocol": "i2c_write",
+  "program": "firmware/i2c_write.asm",
+  "settings": {}
+ },
+ "b223": {
+  "protocol": "i2c_read",
+  "program": "firmware/i2c_read.asm",
+  "settings": {}
+ }
+}

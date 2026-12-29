@@ -6,6 +6,7 @@ It never looks at the program image, so a wrong program cannot supply its own al
 
 A match is evidence, not proof: see docs/receipt.md, "What the check cannot see".
 """
+import functools, json, pathlib
 from dataclasses import dataclass, field
 
 class Wire:
@@ -84,18 +85,35 @@ class Job:
     payload: bytes
     contract: object = None
     tag: int = None                                   # fingerprint of the approved program image
-    epoch: int = None                                 # epoch the submitting host held; reveals a chip reset
+    epoch: int = None                                 # epoch and owner the submitting host held. Together with
+    owner: int = None                                 # the takeover log they reveal a chip reset
 
 @dataclass
 class Verdict:
-    finding: str                                      # supported | contradicted | unchecked | n/a
+    finding: str                                      # supported | contradicted | unchecked | unapproved | n/a
     action: str
     reasons: list = field(default_factory=list)
 
 DONT, SEND, LOOK, WAIT = "do not resend", "safe to send", "check the device first", "wait"
 
-def check(r, job):
-    """Turn a receipt into one action. Doubt always lowers a "done" to "check the device"; it never allows a resend."""
+@functools.cache
+def approved_programs():
+    """Fingerprints that passed host/approve.py."""
+    f = pathlib.Path(__file__).with_name("approved.json")
+    return frozenset(int(t, 16) for t in json.loads(f.read_text())) if f.exists() else frozenset()
+
+def check(r, job, approved=None):
+    """Turn a receipt into one action. Doubt always lowers a "done" to "check the device"; it never allows a resend.
+    A "done" counts only from a program that was approved, and only if the job names that program."""
+    v = evidence(r, job)
+    if r.state != "done" or v.action != DONT: return v
+    if job.tag is None: return Verdict("unapproved", LOOK, ["the job does not say which program it expected"])
+    if job.tag not in (approved_programs() if approved is None else approved):
+        return Verdict("unapproved", LOOK, [f"program {job.tag:04x} has not passed host/approve.py"])
+    return v
+
+def evidence(r, job):
+    """The receipt against the protocol alone, without asking whether the program was approved. Use check()."""
     if r.state == "not executed": return Verdict("n/a", SEND, ["no owned pin changed"])
     if r.state == "uncertain": return Verdict("n/a", LOOK, [f"stopped after {r.changes} pin changes"])
     if r.state != "done": return Verdict("n/a", WAIT)
