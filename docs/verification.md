@@ -21,7 +21,7 @@ The chip-level proof replaces the SPI port with arbitrary commands and shrinks p
 
 ## Tested
 
-- 22 pin-level tests (`test/`) on the RTL. The 8 main ones also pass on the synthesised gates, without wire delays.
+- 22 pin-level tests (`test/`) on the RTL and on the final gate-level netlist, without wire delays.
 - The crash experiment: 76,792 crash points (`docs/experiment.md`).
 - The broken-program experiment: 2,366 programs. The pin count caught 90% of false "done" reports, and with approval none got through (`docs/lies.md`).
 

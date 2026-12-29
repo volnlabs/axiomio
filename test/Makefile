@@ -33,6 +33,11 @@ VERILOG_SOURCES += $(PDK_LIBS_REF)/$(PDK_CELL_PREFIX)_stdcell/verilog/$(PDK_CELL
 # this gets copied in by the GDS action workflow
 VERILOG_SOURCES += $(PWD)/gate_level_netlist.v
 
+# Simulating every gate is slow, and GitHub stops a job after 6 hours. By default run the four tests that cover
+# the host port, takeover, UART and SPI. For all of them, which takes most of a day: make GATES=yes COCOTB_TEST_FILTER=
+COCOTB_TEST_FILTER ?= '^test\.(host_link|fencing_and_takeover|uart_both_ways|spi_full_duplex)$$'
+export COCOTB_TEST_FILTER
+
 endif
 
 # Allow sharing configuration between design and testbench via `include`:

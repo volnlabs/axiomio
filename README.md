@@ -28,8 +28,8 @@ Load any protocol you like, even a buggy one, and the receipt is still true.
 | Broken on purpose | 8 of 8 weakened versions are caught |
 | Programs that wrongly say "done" | The pin count alone caught 90% of 1,476 such runs, from 2,366 broken programs. With programs tried in simulation before they are trusted, none got through. No false alarms on the unbroken ones ([experiment](docs/lies.md)) |
 | Protocols | UART transmit and receive, SPI, I2C write and read. **Added after the RTL freeze with no hardware change:** WS2812 and 1-Wire |
-| Layout (local trial) | 8x4 tiles, 62% full, routed with 0 router rule violations, 40 MHz met at three corners with 8.5 ns to spare. The official Tiny Tapeout run is still to do ([details](docs/layout.md)) |
-| Gate level | The 8 main pin-level tests also pass on the synthesised netlist |
+| Layout | The official Tiny Tapeout flow passes: LVS, design rules and precheck are clean. 8x4 tiles, 68% full, 40 MHz met at three corners with 9.4 ns to spare ([details](docs/layout.md)) |
+| Gate level | All 22 pin-level tests also pass on the final netlist, without wire delays |
 
 Everything here is simulation, proof and layout analysis. Nothing has run on an FPGA or in silicon yet.
 
